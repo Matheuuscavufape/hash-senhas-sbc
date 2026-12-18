@@ -1,7 +1,9 @@
 # Custo de algoritmos de hash de senha contra ataques de dicionário offline
 
 **Disciplina:** Segurança de Informação, 2026.2, UFAPE
-**Equipe:** [SEU NOME] (Product Owner, Scrum Master e desenvolvimento)
+**Equipe:**
+- Matheus Moura Cavalcante (matheus.mcavalcante@ufape.edu.br)
+- Rian Vilela (rian.vilela@ufape.edu.br)
 
 ## Descrição
 

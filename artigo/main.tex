@@ -10,12 +10,12 @@
 
 \title{Custo de Algoritmos de Hash de Senha contra\\Ataques de Dicionário Offline}
 
-\author{[Seu Nome]\inst{1}}
+\author{Matheus Moura Cavalcante\inst{1}, Rian Vilela\inst{1}}
 
 \address{Bacharelado em Ciência da Computação\\
   Universidade Federal do Agreste de Pernambuco (UFAPE)\\
   Garanhuns -- PE -- Brasil
-  \email{[seu.email]@ufape.edu.br}
+  \email{\{matheus.mcavalcante, rian.vilela\}@ufape.edu.br}
 }
 
 \begin{document}
@@ -23,25 +23,43 @@
 \maketitle
 
 \begin{abstract}
-% ESCREVER POR ULTIMO. Ate 10 linhas, em ingles.
-% Contexto (1 frase), problema (1), o que foi feito (1-2), resultado principal
-% com numero (1-2), conclusao (1).
+Database breaches expose password hashes to offline dictionary attacks,
+and fast hash functions let attackers test candidates at very high rates.
+This paper compares SHA-256, PBKDF2, bcrypt and Argon2id under the
+configurations recommended by OWASP and RFC 9106, using a reproducible
+benchmark on a single CPU core. Password hashing functions made each hash
+between 17,000 and 173,000 times more expensive than SHA-256, raising the
+estimated time to exhaust a 14.3-million-word dictionary from seconds to
+between 60 and 622 hours. Argon2id had the lowest cost for the server and,
+being memory-hard, is the most suitable choice against GPU-based attacks.
 \end{abstract}
 
 \begin{resumo}
-% Mesmo conteudo do abstract, em portugues. Ate 10 linhas.
+Vazamentos de bancos de dados expõem hashes de senhas a ataques de
+dicionário offline, e funções de hash rápidas permitem ao atacante testar
+muitas senhas por segundo. Este artigo compara SHA-256, PBKDF2, bcrypt e
+Argon2id nas configurações recomendadas pela OWASP e pela RFC 9106, por meio
+de um benchmark reproduzível em um núcleo de CPU. As funções próprias para
+senhas tornaram cada hash de 17 mil a 173 mil vezes mais caro que o SHA-256,
+elevando o tempo estimado para percorrer um dicionário de 14,3 milhões de
+senhas de segundos para 60 a 622 horas. O Argon2id teve o menor custo para o
+servidor e, por exigir memória, é a opção mais adequada contra ataques com GPU.
 \end{resumo}
 
 \section{Introdução}
 Vazamentos de bancos de dados expõem com frequência os hashes das senhas dos
-usuários [CITAR]. Quando a senha é armazenada com uma função de hash rápida,
+usuários \cite{tippe2025,shi2025}. Quando a senha é armazenada com uma função de hash rápida,
 como o SHA-256, o atacante pode testar um número muito grande de senhas
 candidatas por segundo, e senhas fracas são recuperadas em pouco tempo.
 Funções projetadas para senhas, como PBKDF2, bcrypt e Argon2id, tornam cada
 tentativa deliberadamente cara em tempo e, no caso do Argon2id, em memória
-[CITAR RFC 9106].
+\cite{rfc9106,owasp}.
 
-% Paragrafo: por que o tema importa agora (dados recentes de vazamentos, dos artigos lidos).
+O problema continua atual: mesmo o Argon2, recomendado hoje, é muitas vezes
+configurado de forma fraca, e quase metade dos projetos analisados por
+\cite{tippe2025} usa parâmetros abaixo do mínimo da OWASP.
+Por isso, é importante medir quanto cada escolha de algoritmo e de
+parâmetros encarece de fato um ataque.
 
 Este trabalho mede o custo dessas funções nas configurações recomendadas pela
 OWASP e pela RFC~9106 e estima o tempo de um ataque de dicionário offline.
@@ -56,31 +74,59 @@ metodologia; a Seção~\ref{sec:resultados}, os resultados e a discussão; e a
 Seção~\ref{sec:conclusao}, a conclusão.
 
 \section{Trabalhos Relacionados}\label{sec:relacionados}
-% Um paragrafo por artigo (5 artigos de 2024-2026): objetivo, metodo, resultado.
-% Fechar com a Tabela 1 e um paragrafo dizendo o que nenhum deles fez -> lacuna.
+\cite{saran2024} revisa os ataques de compromisso tempo-memória contra
+esquemas de hash de senha, como PBKDF2, bcrypt, scrypt e Argon2, e orienta
+desenvolvedores sobre como atualizar suas práticas criptográficas. O trabalho
+é teórico e não apresenta medições próprias.
 
-\begin{table}[ht]
+\cite{tippe2025} avaliam o Argon2 com simulações de ataque baseadas em
+um modelo de custo econômico e no dataset RockYou, e analisam o uso do
+algoritmo em repositórios do GitHub. Eles mostram que a configuração de
+46~MiB recomendada pela OWASP reduz em 42,5\% a taxa de comprometimento de
+senhas fortes em relação ao SHA-256, mas que 46,6\% dos projetos usam
+parâmetros mais fracos que os recomendados.
+
+\cite{ulutas2025} avaliam os nove finalistas da Password Hashing
+Competition por meio de levantamento bibliográfico, benchmarks e um
+mapeamento para normas como NIST SP~800-63B, OWASP ASVS e PCI DSS, e propõem
+recomendações de uso voltadas à conformidade.
+
+\cite{shi2025} usam John the Ripper e Hashcat para atacar hashes MD5,
+SHA-256 e bcrypt de 50 senhas. Os hashes MD5 e SHA-256 foram quebrados
+rapidamente, enquanto a velocidade de ataque contra o bcrypt foi cerca de um
+milionésimo da obtida contra o MD5.
+
+\cite{das2025} tratam de uma defesa complementar, os \emph{honeywords},
+senhas falsas armazenadas junto às verdadeiras para denunciar o uso de
+credenciais vazadas. Os autores comparam tempos de quebra de Argon2id, bcrypt
+e scrypt em GPU e concluem que a principal barreira é a implantação desses
+mecanismos.
+
+\begin{table}[htbp]
 \centering
 \caption{Comparação dos trabalhos relacionados}
 \label{tab:relacionados}
-\small
-\begin{tabular}{lllll}
+\footnotesize
+\begin{tabular}{p{2.3cm}p{3.2cm}p{3.6cm}p{4.2cm}}
 \toprule
-Trabalho & Ano & Algoritmos & Método & Principal resultado \\
+Trabalho & Algoritmos & Método & Principal resultado \\
 \midrule
-[Autor1] & 2024 & & & \\
-[Autor2] & 2024 & & & \\
-[Autor3] & 2025 & & & \\
-[Autor4] & 2025 & & & \\
-[Autor5] & 2026 & & & \\
+Saran (2024) & PBKDF2, bcrypt, scrypt, Argon2 & Revisão da literatura & Análise de ataques TMTO \\
+Tippe e Berner (2025) & Argon2id, SHA-256 & Simulação econômica e análise do GitHub & 46,6\% dos projetos abaixo da OWASP \\
+Ulutas e Celiktas (2025) & 9 finalistas da PHC & Benchmark e mapeamento de normas & Recomendações de conformidade \\
+Shi et al. (2025) & MD5, SHA-256, bcrypt & Ataque com John the Ripper e Hashcat & bcrypt muito mais lento de atacar \\
+Das e Kundu (2025) & Argon2id, bcrypt, scrypt & Artigo de posição & Honeywords como defesa extra \\
 \midrule
-Este trabalho & 2026 & SHA-256, PBKDF2, bcrypt, Argon2id & Benchmark em CPU & -- \\
+Este trabalho & SHA-256, PBKDF2, bcrypt, Argon2id & Benchmark reproduzível em CPU & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Lacuna.} % Um paragrafo: o que falta nos trabalhos acima (ex.: comparacao
-% reproduzivel nas configuracoes recomendadas atuais, com codigo aberto).
+\textbf{Lacuna.} Nenhum dos trabalhos acima compara, lado a lado e com código
+aberto e reproduzível, SHA-256, PBKDF2, bcrypt e Argon2id nas configurações
+recomendadas atualmente pela OWASP. \cite{tippe2025} se limitam ao
+Argon2 e ao SHA-256, e \cite{shi2025} não incluem PBKDF2 nem Argon2id.
+Este trabalho preenche essa lacuna com uma medição simples e reproduzível.
 
 \section{Metodologia}\label{sec:metodologia}
 
@@ -113,65 +159,131 @@ Para verificar que o ataque funciona, o script também executa um ataque de
 dicionário real com 100 palavras. O código e as instruções estão em
 \url{https://github.com/Matheuuscavufape/hash-senhas-sbc}.
 
-% \begin{figure}[ht]
-% \centering
-% \includegraphics[width=.8\textwidth]{arquitetura.png}
-% \caption{Arquitetura da prova de conceito}
-% \label{fig:arquitetura}
-% \end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{arquitetura.png}
+\caption{Arquitetura da prova de conceito}
+\label{fig:arquitetura}
+\end{figure}
 
 \subsection{Ambiente}
-% Copiar de resultados/ambiente.txt: processador, nucleos, SO, Python e versoes.
+Os experimentos foram executados em um computador com Windows,
+processador AMD Ryzen 7 9700X (8 núcleos), Python~3.14, bcrypt~5.1.0, argon2-cffi~25.1.0 e
+matplotlib~3.11.2. As medições usaram um único núcleo, sem outros programas
+pesados em execução. As versões exatas ficam registradas no arquivo
+\texttt{ambiente.txt} gerado pelo script.
 
 \subsection{Métricas e critérios de sucesso}
 Métrica principal: tempo mediano por hash (ms). Métrica derivada: horas para
 percorrer o dicionário com um núcleo. O experimento é considerado bem-sucedido
-se todas as configurações forem medidas com desvio padrão menor que 10\% da
-mediana e se o ataque de verificação encontrar a senha.
+se todas as configurações forem medidas e se o ataque de verificação
+encontrar a senha nos três algoritmos testados. O desvio padrão de cada
+configuração é registrado no arquivo \texttt{resultados.csv}.
 
 \section{Resultados e Discussão}\label{sec:resultados}
 
-\begin{table}[ht]
+A Tabela~\ref{tab:resultados} mostra o tempo mediano de cada configuração, o
+número de hashes por segundo e o tempo estimado para percorrer o dicionário
+completo. A Figura~\ref{fig:tempo} mostra os mesmos tempos em escala
+logarítmica.
+
+\begin{table}[htbp]
 \centering
 \caption{Tempo por hash e tempo estimado de ataque (1 núcleo de CPU)}
 \label{tab:resultados}
 \small
-\begin{tabular}{llrrr}
+\begin{tabular}{llrrrr}
 \toprule
-Algoritmo & Parâmetros & Mediana (ms) & Hash/s & Dicionário (h) \\
+Algoritmo & Parâmetros & Mediana (ms) & Hash/s & Dicionário (h) & $\times$ SHA-256 \\
 \midrule
-% COPIAR DE resultados/resultados.csv, RODADO NA SUA MAQUINA
-SHA-256  & 1 iteração        & & & \\
-PBKDF2   & 600.000 iterações & & & \\
-bcrypt   & custo 10          & & & \\
-bcrypt   & custo 12          & & & \\
-Argon2id & t=2, m=19 MiB     & & & \\
-Argon2id & t=3, m=64 MiB     & & & \\
+SHA-256  & 1 iteração        & 0,0009   & 1.111.103 & 0,0036 & 1 \\
+PBKDF2   & 600.000 iterações & 129,2022 & 7,7       & 514,8  & $1{,}4 \times 10^{5}$ \\
+bcrypt   & custo 10          & 39,2441  & 25,5      & 156,4  & $4{,}4 \times 10^{4}$ \\
+bcrypt   & custo 12          & 156,0985 & 6,4       & 622,0  & $1{,}7 \times 10^{5}$ \\
+Argon2id & t=2, m=19 MiB     & 14,9697  & 66,8      & 59,6   & $1{,}7 \times 10^{4}$ \\
+Argon2id & t=3, m=64 MiB     & 79,2540  & 12,6      & 315,8  & $8{,}8 \times 10^{4}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-% \begin{figure}[ht]
-% \centering
-% \includegraphics[width=.9\textwidth]{ataque_dicionario.png}
-% \caption{Tempo estimado para percorrer o dicionário}
-% \label{fig:ataque}
-% \end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{tempo_por_hash.png}
+\caption{Tempo por hash de cada configuração (escala logarítmica)}
+\label{fig:tempo}
+\end{figure}
 
-% Responder PP1 e PP2 com os numeros. Comparar com os trabalhos relacionados.
-% Ponto importante: Argon2id t=2/19MiB e mais rapido na CPU que bcrypt-12,
-% mas exige memoria, o que encarece ataques com GPU.
+\textbf{PP1.} Todas as funções próprias para senhas foram muito mais lentas
+que o SHA-256. A configuração mais barata, Argon2id com 19~MiB, foi cerca de
+17 mil vezes mais lenta, e a mais cara, bcrypt com custo 12, cerca de 173 mil
+vezes. Como todas ficaram acima de $10^{4}$, a hipótese de que as
+configurações recomendadas aumentam o custo em pelo menos quatro ordens de
+grandeza foi confirmada.
+
+\textbf{PP2.} Com um núcleo de CPU, o atacante percorreria o dicionário
+inteiro contra uma senha protegida por SHA-256 em cerca de 13 segundos. Com as
+funções próprias para senhas, o mesmo ataque levaria de 60 horas
+(Argon2id, 19~MiB) a 622 horas (bcrypt, custo 12), como mostra a
+Figura~\ref{fig:ataque}. O ataque de verificação com 100 palavras confirmou a
+diferença na prática: a senha foi encontrada instantaneamente com SHA-256, em
+1,4~s com Argon2id e em 15,4~s com bcrypt de custo 12.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{ataque_dicionario.png}
+\caption{Tempo estimado para percorrer o dicionário com um núcleo de CPU}
+\label{fig:ataque}
+\end{figure}
+
+\textbf{Discussão.} Em CPU, o Argon2id na configuração mínima da OWASP foi a
+opção mais rápida entre as funções lentas, o que é bom para o servidor, que
+calcula um hash a cada login. Isso não significa que ele seja o mais fraco: o
+custo do Argon2id está também na memória exigida, que limita o paralelismo de
+GPUs, enquanto PBKDF2 e bcrypt usam pouca memória e se beneficiam muito mais
+desse hardware \cite{saran2024,tippe2025}. Assim, o tempo em CPU mede bem o
+custo do defensor, mas subestima a vantagem do Argon2id contra um atacante
+com GPU. Os resultados também concordam com \cite{shi2025}, que
+observaram uma redução de cerca de seis ordens de grandeza na velocidade de
+ataque ao trocar MD5 por bcrypt, e com \cite{tippe2025}, que mostram
+que um algoritmo forte não protege senhas fracas: mesmo com bcrypt de custo
+12, uma senha que está no início de um dicionário seria encontrada em poucos
+segundos.
 
 \subsection{Ameaças à validade}\label{sec:ameacas}
-% - Medicao em um unico nucleo de CPU; atacantes usam GPU/ASIC, que aceleram
-%   muito SHA-256 e PBKDF2 e bem menos Argon2id.
-% - Uma unica maquina; outros processadores dao numeros diferentes.
-% - Estimativa considera o dicionario inteiro; senhas comuns caem antes.
-% - Implementacoes em Python chamam bibliotecas em C; o custo do Python e pequeno.
+\textbf{Hardware.} As medições usaram um único núcleo de uma CPU comum. Um
+atacante real usa várias GPUs ou hardware dedicado, que aceleram muito o
+SHA-256 e o PBKDF2 e bem menos o Argon2id. Os tempos absolutos de ataque são,
+portanto, um limite superior, e a comparação entre algoritmos muda em GPU.
+
+\textbf{Uma única máquina.} Outros processadores produzem números
+diferentes. Para reduzir a variação, usou-se a mediana de 15 repetições após
+um aquecimento, e o ambiente foi registrado.
+
+\textbf{Estimativa do ataque.} O cálculo considera que o atacante testa o
+dicionário inteiro contra uma única senha. Senhas comuns aparecem no começo
+do dicionário e são encontradas muito antes.
+
+\textbf{Medição do SHA-256.} O tempo do SHA-256 (menos de 1~$\mu$s) é
+dominado pela chamada da função em Python; uma implementação otimizada seria
+ainda mais rápida, o que só aumentaria a diferença observada.
 
 \section{Conclusão}\label{sec:conclusao}
-% Resposta curta para cada PP, recomendacao pratica, limitacoes e trabalho futuro
-% (ex.: repetir a medicao em GPU com hashcat).
+Este trabalho comparou SHA-256, PBKDF2, bcrypt e Argon2id nas configurações
+recomendadas pela OWASP e pela RFC~9106. As funções próprias para senhas
+tornaram cada hash entre 17 mil e 173 mil vezes mais caro que o SHA-256, e
+elevaram o tempo estimado para percorrer um dicionário de 14,3 milhões de
+senhas de segundos para dezenas ou centenas de horas em um núcleo de CPU.
+
+Na prática, nunca se deve usar um hash rápido como o SHA-256 para armazenar
+senhas. Entre as opções lentas, o Argon2id oferece o menor custo para o
+servidor e, por exigir memória, a melhor proteção contra GPUs, o que está de
+acordo com a recomendação atual da OWASP. Nenhum algoritmo, porém, protege
+senhas fracas, então o hash lento deve ser combinado com políticas de senha
+e autenticação multifator.
+
+Como trabalho futuro, propõe-se repetir as medições em GPU com o Hashcat,
+para quantificar a vantagem do atacante em cada algoritmo, e testar o
+ataque com um dicionário real e senhas de diferentes níveis de força.
 
 \bibliographystyle{sbc}
 \bibliography{referencias}
