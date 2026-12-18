@@ -1,0 +1,7 @@
+algoritmo,parametros,memoria_kib,mediana_ms,desvio_ms,hashes_por_segundo,horas_dicionario_1_nucleo
+SHA-256,1 iteracao,0,0.0009,0.0012,1111102.7,0.0036
+PBKDF2,600.000 iteracoes,0,129.2022,10.0886,7.7,514.813
+bcrypt,custo 10,4,39.2441,0.3707,25.5,156.3702
+bcrypt,custo 12,4,156.0985,0.5976,6.4,621.9828
+Argon2id,"t=2, m=19 MiB",19456,14.9697,0.818,66.8,59.6476
+Argon2id,"t=3, m=64 MiB",65536,79.254,4.2936,12.6,315.7918
