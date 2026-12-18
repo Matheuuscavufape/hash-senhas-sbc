@@ -1,0 +1,179 @@
+\documentclass[12pt]{article}
+% No Overleaf: use o modelo "SBC Conferences Template" (ja traz sbc-template.sty)
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs}
+
+\sloppy
+
+\title{Custo de Algoritmos de Hash de Senha contra\\Ataques de Dicionário Offline}
+
+\author{[Seu Nome]\inst{1}}
+
+\address{Bacharelado em Ciência da Computação\\
+  Universidade Federal do Agreste de Pernambuco (UFAPE)\\
+  Garanhuns -- PE -- Brasil
+  \email{[seu.email]@ufape.edu.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+% ESCREVER POR ULTIMO. Ate 10 linhas, em ingles.
+% Contexto (1 frase), problema (1), o que foi feito (1-2), resultado principal
+% com numero (1-2), conclusao (1).
+\end{abstract}
+
+\begin{resumo}
+% Mesmo conteudo do abstract, em portugues. Ate 10 linhas.
+\end{resumo}
+
+\section{Introdução}
+Vazamentos de bancos de dados expõem com frequência os hashes das senhas dos
+usuários [CITAR]. Quando a senha é armazenada com uma função de hash rápida,
+como o SHA-256, o atacante pode testar um número muito grande de senhas
+candidatas por segundo, e senhas fracas são recuperadas em pouco tempo.
+Funções projetadas para senhas, como PBKDF2, bcrypt e Argon2id, tornam cada
+tentativa deliberadamente cara em tempo e, no caso do Argon2id, em memória
+[CITAR RFC 9106].
+
+% Paragrafo: por que o tema importa agora (dados recentes de vazamentos, dos artigos lidos).
+
+Este trabalho mede o custo dessas funções nas configurações recomendadas pela
+OWASP e pela RFC~9106 e estima o tempo de um ataque de dicionário offline.
+As contribuições são: (i) uma comparação reproduzível de quatro algoritmos em
+seis configurações; (ii) uma estimativa do tempo de ataque para um dicionário
+real de 14,3 milhões de senhas; e (iii) uma discussão das limitações de uma
+medição feita em CPU.
+
+O restante do artigo está organizado assim: a Seção~\ref{sec:relacionados}
+apresenta os trabalhos relacionados; a Seção~\ref{sec:metodologia}, a
+metodologia; a Seção~\ref{sec:resultados}, os resultados e a discussão; e a
+Seção~\ref{sec:conclusao}, a conclusão.
+
+\section{Trabalhos Relacionados}\label{sec:relacionados}
+% Um paragrafo por artigo (5 artigos de 2024-2026): objetivo, metodo, resultado.
+% Fechar com a Tabela 1 e um paragrafo dizendo o que nenhum deles fez -> lacuna.
+
+\begin{table}[ht]
+\centering
+\caption{Comparação dos trabalhos relacionados}
+\label{tab:relacionados}
+\small
+\begin{tabular}{lllll}
+\toprule
+Trabalho & Ano & Algoritmos & Método & Principal resultado \\
+\midrule
+[Autor1] & 2024 & & & \\
+[Autor2] & 2024 & & & \\
+[Autor3] & 2025 & & & \\
+[Autor4] & 2025 & & & \\
+[Autor5] & 2026 & & & \\
+\midrule
+Este trabalho & 2026 & SHA-256, PBKDF2, bcrypt, Argon2id & Benchmark em CPU & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Lacuna.} % Um paragrafo: o que falta nos trabalhos acima (ex.: comparacao
+% reproduzivel nas configuracoes recomendadas atuais, com codigo aberto).
+
+\section{Metodologia}\label{sec:metodologia}
+
+\subsection{Perguntas de pesquisa}
+\begin{itemize}
+  \item \textbf{PP1:} Quanto PBKDF2, bcrypt e Argon2id aumentam o tempo de
+        cálculo de um hash em relação ao SHA-256?
+  \item \textbf{PP2:} Qual o tempo estimado para um atacante percorrer um
+        dicionário de 14,3 milhões de senhas com cada configuração?
+\end{itemize}
+\textbf{Hipótese:} as configurações recomendadas tornam cada hash pelo menos
+quatro ordens de grandeza mais caro que o SHA-256.
+
+\subsection{Modelo de ameaça}
+O atacante obteve uma cópia do banco de dados com os hashes e os sais das
+senhas. Ele conhece o algoritmo e os parâmetros usados e faz um ataque de
+dicionário offline contra uma senha por vez. O atacante não tem acesso ao
+sistema em funcionamento. Ataques online, engenharia social e o uso de GPU
+estão fora do escopo da medição, mas o uso de GPU é discutido na
+Seção~\ref{sec:ameacas}.
+
+\subsection{Procedimento}
+A prova de conceito (Figura~\ref{fig:arquitetura}) é um script em Python que
+calcula o hash de uma mesma senha com seis configurações
+(Tabela~\ref{tab:resultados}). Cada configuração é executada uma vez para
+aquecimento e depois 15 vezes; registra-se a mediana e o desvio padrão. O
+número de hashes por segundo é o inverso da mediana, e o tempo do ataque é o
+tamanho do dicionário RockYou (14.344.391 senhas) dividido por esse valor.
+Para verificar que o ataque funciona, o script também executa um ataque de
+dicionário real com 100 palavras. O código e as instruções estão em
+\url{https://github.com/Matheuuscavufape/hash-senhas-sbc}.
+
+% \begin{figure}[ht]
+% \centering
+% \includegraphics[width=.8\textwidth]{arquitetura.png}
+% \caption{Arquitetura da prova de conceito}
+% \label{fig:arquitetura}
+% \end{figure}
+
+\subsection{Ambiente}
+% Copiar de resultados/ambiente.txt: processador, nucleos, SO, Python e versoes.
+
+\subsection{Métricas e critérios de sucesso}
+Métrica principal: tempo mediano por hash (ms). Métrica derivada: horas para
+percorrer o dicionário com um núcleo. O experimento é considerado bem-sucedido
+se todas as configurações forem medidas com desvio padrão menor que 10\% da
+mediana e se o ataque de verificação encontrar a senha.
+
+\section{Resultados e Discussão}\label{sec:resultados}
+
+\begin{table}[ht]
+\centering
+\caption{Tempo por hash e tempo estimado de ataque (1 núcleo de CPU)}
+\label{tab:resultados}
+\small
+\begin{tabular}{llrrr}
+\toprule
+Algoritmo & Parâmetros & Mediana (ms) & Hash/s & Dicionário (h) \\
+\midrule
+% COPIAR DE resultados/resultados.csv, RODADO NA SUA MAQUINA
+SHA-256  & 1 iteração        & & & \\
+PBKDF2   & 600.000 iterações & & & \\
+bcrypt   & custo 10          & & & \\
+bcrypt   & custo 12          & & & \\
+Argon2id & t=2, m=19 MiB     & & & \\
+Argon2id & t=3, m=64 MiB     & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% \begin{figure}[ht]
+% \centering
+% \includegraphics[width=.9\textwidth]{ataque_dicionario.png}
+% \caption{Tempo estimado para percorrer o dicionário}
+% \label{fig:ataque}
+% \end{figure}
+
+% Responder PP1 e PP2 com os numeros. Comparar com os trabalhos relacionados.
+% Ponto importante: Argon2id t=2/19MiB e mais rapido na CPU que bcrypt-12,
+% mas exige memoria, o que encarece ataques com GPU.
+
+\subsection{Ameaças à validade}\label{sec:ameacas}
+% - Medicao em um unico nucleo de CPU; atacantes usam GPU/ASIC, que aceleram
+%   muito SHA-256 e PBKDF2 e bem menos Argon2id.
+% - Uma unica maquina; outros processadores dao numeros diferentes.
+% - Estimativa considera o dicionario inteiro; senhas comuns caem antes.
+% - Implementacoes em Python chamam bibliotecas em C; o custo do Python e pequeno.
+
+\section{Conclusão}\label{sec:conclusao}
+% Resposta curta para cada PP, recomendacao pratica, limitacoes e trabalho futuro
+% (ex.: repetir a medicao em GPU com hashcat).
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}
